@@ -1,0 +1,4 @@
+node_modules/
+test/plumbing-*
+test/parsing-*
+test/worktree-*

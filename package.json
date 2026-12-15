@@ -1,0 +1,32 @@
+{
+  "name": "p2p-git",
+  "version": "0.0.0-development",
+  "description": "A minimal git object engine for embedding: plumbing only, on Bare and Node",
+  "type": "module",
+  "main": "./src/plumbing.js",
+  "exports": {
+    ".": "./src/plumbing.js",
+    "./hyperdrive-fs": "./hyperdrive-fs.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pear-full-square/p2p-git.git"
+  },
+  "license": "MIT",
+  "files": [
+    "src/",
+    "hyperdrive-fs.js"
+  ],
+  "dependencies": {
+    "async-lock": "^1.4.1",
+    "buffer": "^6.0.3",
+    "clean-git-ref": "^2.0.1",
+    "diff3": "0.0.3",
+    "pako": "^1.0.10",
+    "pify": "^4.0.1",
+    "sha.js": "^2.4.12"
+  },
+  "devDependencies": {
+    "bare-fs": "4.8.4"
+  }
+}
