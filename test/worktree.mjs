@@ -30,27 +30,30 @@ async function rejection (fn) {
 
 async function commit (files, parent) {
   const blob = async text => git.writeBlob({ fs, dir, blob: Buffer.from(text) })
-  // a tree entry named `..`, as a peer's tree may hold one
   const up = await git.writeTree({ fs, dir, tree: [{ mode: '100644', path: 'escaped.txt', oid: await blob(files.escaped), type: 'blob' }] })
-  const tree = await git.writeTree({
+  // a tree entry named `..`, as a peer's tree may hold one: its raw content,
+  // stored unparsed, as a peer's objects are (writeTree refuses the name)
+  const entry = (mode, name, oid) => Buffer.concat([Buffer.from(`${mode} ${name}\0`), Buffer.from(oid, 'hex')])
+  const tree = await git.writeObject({
     fs,
     dir,
-    tree: [
-      { mode: '040000', path: '..', oid: up, type: 'tree' },
-      { mode: '100644', path: 'readme.txt', oid: await blob(files.readme), type: 'blob' }
-    ]
+    type: 'tree',
+    format: 'content',
+    object: Buffer.concat([entry('40000', '..', up), entry('100644', 'readme.txt', await blob(files.readme))])
   })
   return git.writeCommit({ fs, dir, commit: { tree, parent, author, committer: author, message: 'c\n' } })
 }
 
-// merge with `dir` and `abortOnConflict: false`: the conflict reported, no
-// file written into `dir` or, through a `..` entry, beside it
+// merge with `dir` and `abortOnConflict: false` over a peer's tree with a
+// `..` entry: the tree refused where the merge reads it, nothing staged, no
+// file written into `dir` or, through the entry, beside it
 async function merge () {
   const base = await commit({ escaped: 'base\n', readme: 'base\n' }, [])
   await git.writeRef({ fs, dir, ref: 'refs/heads/main', value: await commit({ escaped: 'ours\n', readme: 'ours\n' }, [base]), force: true })
   await git.writeRef({ fs, dir, ref: 'refs/heads/feature', value: await commit({ escaped: 'theirs\n', readme: 'theirs\n' }, [base]) })
   const err = await rejection(() => git.merge({ fs, dir, ours: 'main', theirs: 'feature', abortOnConflict: false, author }))
-  expect('merge, the conflict reported', err && [err.code || err.message, err.data && [...err.data.filepaths].sort()], ['MergeConflictError', ['../escaped.txt', 'readme.txt']])
+  expect('merge, the unsafe tree refused', err && [err.code || err.message, err.data && err.data.filepath], ['UnsafeFilepathError', '..'])
+  expect('merge, nothing staged', await git.listFiles({ fs, dir }), [])
   expect('merge, nothing written beside dir', fs.readdirSync(root), ['merge'])
   expect('merge, nothing written into dir', fs.readdirSync(dir), ['.git'])
 }

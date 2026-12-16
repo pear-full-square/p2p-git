@@ -46,18 +46,32 @@ Node.
     read by position, as git, a commit not starting with `tree`
     refused; with `f21142c1`'s (`v1.44.9`) first header winning for the
     others.
+  - `823843d1` (`v1.38.6`), its `GitTree` part: tree entry names `.`,
+    `..`, `.git` (as NTFS and HFS+ read it) and its 8.3 alias refused
+    where a tree is read.
+  - `e5dbec68` (`v1.38.7`): NTFS alternate data streams of `.git` and its
+    8.3 alias refused.
+  - `90c5773f` (`v1.43.2`): config variable names with digits, tabs
+    around the equal sign.
+  - `2e87526b` (`v1.44.3`): read errors other than a missing file
+    rethrown, not taken for one; `ENOTDIR` as missing; its hunks ported
+    by hand onto this context (`branch.js`, `commands/commit.js`,
+    `currentBranch.js`, `GitRefManager.js`, `FileSystem.js`; its
+    `isUnbornBranch` hunk has no function here).
+  - `815284f9` (`v1.44.4`): config values unescaped and escaped as git.
+  - `dea0848b` (`v1.44.5`): config section headers with a comment,
+    spaces or a tab before the subsection, an escaped subsection.
+  - `f21142c1`'s tag part (`v1.44.9`, `models/GitAnnotatedTag.js`): a
+    tag's first header wins.
+  - `4f66eb2c` (`v1.44.18`): every entry name of dots and spaces only
+    refused, data streams of `.` and `..` too, in linear time; checked
+    where a tree is written as well as where it is read.
+  - `cd301867` (`v1.45.6`): a commit's verification payload its stored
+    content without its signature headers, whatever the armor.
 - **Not taken**, with why:
   - `a7603250` (`v1.41.6`, an invalid `format` refused before reading):
     its bug was in the packed read; `readObject` here refuses an
     invalid `format` already.
-  - `4f66eb2c` (`v1.44.18`), with `823843d1` (`v1.38.6`, its `GitTree`
-    part) and `e5dbec68` (`v1.38.7`): reserved tree entry names (`.`,
-    `..`, `.git`, 8.3, HFS+, NTFS streams), a working tree's concern;
-    checked on write too, they re-check names the embedder validates
-    where they enter.
-  - `f21142c1`'s tag part (`models/GitAnnotatedTag.js`, a tag's first
-    header winning): only two fixes taken; its commit part came with
-    `22a57b79`, which builds on it.
   - The rest of upstream since the base: not taken.
 - **A later upstream change**: upstream's diff from the base over the
   kept files (`git diff 4912ef3 <commit> -- <files>`), judged by hand
@@ -123,18 +137,28 @@ await git.init({ fs, dir: '/', defaultBranch: 'main' })
 
 ## Tests
 
-Bare installed apart (run with Bare 1.36.0), then `npm install`.
+Bare installed apart, then `npm install`.
 
 - **Its own**: `bare test/plumbing.mjs`: init, the write path, read
   back, log, walk, branch and resolve, each against native git's oids
   for the same content; a temporary folder of its own beside it,
   removed after.
 - **The parsing fixes**: `bare test/parsing.mjs`: corrupt zlib data
-  in a loose object, and commits with misplaced or repeated headers,
-  each against the answer the fix gives; a temporary folder of its own
-  beside it, removed after.
-- **The working tree left out**: `bare test/worktree.mjs`: a merge with
-  a conflict, `dir` given and a tree entry `..`, writing nothing into
-  `dir` or beside it; `updateIndex` without an `oid` refused, and
-  `remove` not checking `dir`; a temporary folder of its own beside it,
-  removed after.
+  in a loose object; commits with misplaced or repeated headers; tree
+  entry names, read and written; config names, values and section
+  headers; a tag's repeated headers; a signed commit's payload; a case
+  each fix, against the answer the fix gives; a temporary folder of its
+  own beside it, removed after.
+- **The read errors**: `bare test/read-errors.mjs`: on a failing `fs`
+  (upstream's `makeFailingFS`), an error other than a missing file
+  rethrown by `branch`, `currentBranch`, `setConfig`, `getConfig`,
+  `listBranches`, nothing written; a missing ref still missing; on a
+  Hyperdrive (`hyperdrive-fs.js`), what it lacks missing, its own
+  errors rethrown; a temporary folder of its own beside it, removed
+  after.
+- **The working tree left out**: `bare test/worktree.mjs`: a merge,
+  `dir` given, over a peer's tree with a `..` entry stored as raw
+  content, refused where it reads the tree, nothing staged, nothing
+  written into `dir` or beside it; `updateIndex` without an `oid`
+  refused, and `remove` not checking `dir`; a temporary folder of its
+  own beside it, removed after.

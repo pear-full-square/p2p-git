@@ -27,6 +27,8 @@
     "sha.js": "^2.4.12"
   },
   "devDependencies": {
-    "bare-fs": "4.8.4"
+    "bare-fs": "latest",
+    "corestore": "latest",
+    "hyperdrive": "latest"
   }
 }

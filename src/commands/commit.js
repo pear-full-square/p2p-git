@@ -4,6 +4,7 @@ import '../typedefs.js'
 import { MissingNameError } from '../errors/MissingNameError.js'
 import { MissingParameterError } from '../errors/MissingParameterError.js'
 import { NoCommitError } from '../errors/NoCommitError.js'
+import { NotFoundError } from '../errors/NotFoundError.js'
 import { GitIndexManager } from '../managers/GitIndexManager.js'
 import { GitRefManager } from '../managers/GitRefManager.js'
 import { GitCommit } from '../models/GitCommit.js'
@@ -81,7 +82,8 @@ export async function _commit({
       ref,
     })
     refCommit = await readCommit({ fs, gitdir, oid: refOid, cache: {} })
-  } catch {
+  } catch (err) {
+    if (!(err instanceof NotFoundError)) throw err
     // We assume that there's no commit and this is the initial commit
     initialCommit = true
   }
